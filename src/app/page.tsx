@@ -1,22 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useCallback, useEffect, useState } from "react";
+import { supabase, supabaseConfigured, PUBLIC_PRODUCT_COLUMNS } from "@/lib/supabase";
 import Image from "next/image";
 import Link from "next/link";
-
-interface Product {
-  id: string;
-  name: string;
-  color: string;
-  size?: string;
-  number?: string;
-  selling_price: number;
-  quantity: number;
-  image_url: string;
-  is_active: boolean;
-  created_at?: string;
-}
+import { PublicProduct as Product } from "@/lib/types";
+import { normalizeArabic, num } from "@/lib/utils";
+import Lightbox from "@/components/Lightbox";
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -25,6 +15,8 @@ export default function Home() {
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [stars, setStars] = useState<{id: number; x: number; y: number; delay: number}[]>([]);
   const [search, setSearch] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const closeLightbox = useCallback(() => setLightbox(null), []);
 
   useEffect(() => {
     fetchProducts();
@@ -39,8 +31,20 @@ export default function Home() {
 
   async function fetchProducts() {
     setLoading(true);
-    const { data } = await supabase.from("products").select("*").eq("is_active", true).order("created_at", { ascending: false });
-    setProducts(data || []);
+    setLoadError("");
+    if (!supabaseConfigured) {
+      setLoadError("الموقع غير متصل بقاعدة البيانات حالياً");
+      setLoading(false);
+      return;
+    }
+    // نجلب أعمدة العرض فقط، بدون سعر التكلفة
+    const { data, error } = await supabase
+      .from("products")
+      .select(PUBLIC_PRODUCT_COLUMNS)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+    if (error) setLoadError("تعذر تحميل المنتجات، حاول مرة أخرى");
+    setProducts((data as unknown as Product[]) || []);
     setLoading(false);
   }
 
@@ -48,7 +52,8 @@ export default function Home() {
     setRevealedId(prev => prev === id ? null : id);
   }
 
-  const filtered = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
+  const q = normalizeArabic(search);
+  const filtered = products.filter(p => !q || normalizeArabic(p.name).includes(q) || normalizeArabic(p.color).includes(q));
 
   return (
     <div className="min-h-screen bg-[#faf8f5] relative overflow-x-hidden">
@@ -90,7 +95,8 @@ export default function Home() {
           <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#064a3c]">تشكيلة المنتجات</h2>
           <div className="relative w-full sm:w-56 md:w-64">
             <input
-              type="text"
+              type="search"
+              aria-label="بحث عن منتج"
               placeholder="بحث عن منتج..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -98,32 +104,44 @@ export default function Home() {
             />
           </div>
         </div>
-        {loading ? <div className="text-center py-12 sm:py-16 text-gray-500">جاري التحميل...</div> : filtered.length === 0 ? (
-          <div className="text-center py-12 sm:py-16 bg-white rounded-3xl"><p className="text-gray-500">لا توجد منتجات</p></div>
+        {loading ? <div className="text-center py-12 sm:py-16 text-gray-500">جاري التحميل...</div> : loadError ? (
+          <div className="text-center py-12 sm:py-16 bg-white rounded-3xl">
+            <p className="text-red-600">{loadError}</p>
+            <button onClick={fetchProducts} className="mt-3 text-[#064a3c] underline">إعادة المحاولة</button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 sm:py-16 bg-white rounded-3xl"><p className="text-gray-500">{products.length === 0 ? "لا توجد منتجات" : "لا توجد نتائج مطابقة لبحثك"}</p></div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
-            {filtered.map((product, i) => (
-              <div key={product.id} className="bg-[#f5f0e8] rounded-2xl sm:rounded-3xl shadow-md overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 animate-fade-in" style={{ animationDelay: `${i * 0.05}s` }}>
-                <div className="relative h-36 sm:h-44 md:h-52 bg-white cursor-pointer" onClick={() => setLightbox(product.image_url)}>
-                  <Image src={product.image_url || "/logo.svg"} alt={product.name} fill className="object-contain p-3 sm:p-4" />
+            {filtered.map((product, i) => {
+              const soldOut = num(product.quantity) <= 0;
+              return (
+              <div key={product.id} className="bg-[#f5f0e8] rounded-2xl sm:rounded-3xl shadow-md overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 animate-fade-in" style={{ animationDelay: `${Math.min(i, 20) * 0.05}s` }}>
+                <div
+                  className={`relative h-36 sm:h-44 md:h-52 bg-white ${product.image_url ? "cursor-pointer" : ""}`}
+                  onClick={() => product.image_url && setLightbox(product.image_url)}
+                >
+                  <Image src={product.image_url || "/logo.svg"} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className={`object-contain p-3 sm:p-4 ${soldOut ? "opacity-50" : ""}`} />
+                  {soldOut && <span className="absolute top-2 right-2 bg-red-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 rounded-full">نفدت الكمية</span>}
                 </div>
                 <div className="p-3 sm:p-4 text-center">
                   <h3 className="font-bold text-sm sm:text-base mb-2 sm:mb-3 text-gray-800 line-clamp-2">{product.name}</h3>
-                  <button onClick={() => toggleReveal(product.id)} className="w-full border-2 border-[#064a3c] text-[#064a3c] rounded-full py-2 sm:py-3 text-sm sm:text-base font-semibold hover:bg-[#064a3c] hover:text-white transition-colors">
+                  <button onClick={() => toggleReveal(product.id)} aria-expanded={revealedId === product.id} className="w-full border-2 border-[#064a3c] text-[#064a3c] rounded-full py-2 sm:py-3 text-sm sm:text-base font-semibold hover:bg-[#064a3c] hover:text-white transition-colors">
                     {revealedId === product.id ? "إخفاء" : "عرض"}
                   </button>
                   {revealedId === product.id && (
                     <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-white rounded-xl text-xs sm:text-sm space-y-1">
-                      <div className="flex justify-between"><span className="text-gray-500">اللون:</span><span className="font-medium">{product.color}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">اللون:</span><span className="font-medium">{product.color || "بلا"}</span></div>
                       {product.size && <div className="flex justify-between"><span className="text-gray-500">الحجم:</span><span className="font-medium">{product.size}</span></div>}
                       {product.number && <div className="flex justify-between"><span className="text-gray-500">النمرة:</span><span className="font-medium">{product.number}</span></div>}
-                      <div className="flex justify-between"><span className="text-gray-500">الكمية:</span><span className="font-medium">{product.quantity}</span></div>
-                      <div className="flex justify-between font-bold text-[#064a3c]"><span>السعر:</span><span>{product.selling_price} ₪</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">الكمية:</span><span className="font-medium">{soldOut ? "نفدت" : num(product.quantity)}</span></div>
+                      <div className="flex justify-between font-bold text-[#064a3c]"><span>السعر:</span><span>{num(product.selling_price)} ₪</span></div>
                     </div>
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>
@@ -132,18 +150,14 @@ export default function Home() {
         <svg className="absolute top-0 left-0 right-0 w-full -translate-y-full" viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M0 60L60 52C120 44 240 28 360 22C480 16 600 16 720 20C840 24 960 32 1080 36C1200 40 1320 40 1380 40L1440 40V60H0Z" fill="#064a3c"/>
         </svg>
-        <Link href="/login" className="inline-block mb-3 sm:mb-4 hover:opacity-80 transition-opacity">
+        <Link href="/login" aria-label="دخول الإدارة" className="inline-block mb-3 sm:mb-4 hover:opacity-80 transition-opacity">
           <Image src="/logo.svg" alt="" width={32} height={32} className="mx-auto sm:w-10 sm:h-10" />
         </Link>
         <p className="text-xs sm:text-sm opacity-80 mb-1 sm:mb-2">معرض المنتجات الفاخر</p>
         <p className="text-[10px] sm:text-xs opacity-60 tracking-wider">جميع الحقوق محفوظة © {new Date().getFullYear()} وافي</p>
       </footer>
 
-      {lightbox && (
-        <div className="fixed inset-0 bg-black/85 flex items-center justify-center z-50 p-4" onClick={() => setLightbox(null)}>
-          <img src={lightbox} alt="" className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl" />
-        </div>
-      )}
+      {lightbox && <Lightbox src={lightbox} onClose={closeLightbox} />}
     </div>
   );
 }

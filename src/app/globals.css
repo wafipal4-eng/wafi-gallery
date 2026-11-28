@@ -13,9 +13,10 @@ body {
   100% { transform: translateX(100%); }
 }
 
+/* نستخدم خاصية translate بدل transform حتى لا تُعطّل تأثير hover:-translate-y على البطاقات */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 20px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 @keyframes float {
@@ -28,9 +29,16 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeInUp 0.6s ease-out forwards;
+  /* both: يبقى العنصر مخفياً أثناء فترة التأخير بدل أن يظهر ثم يختفي */
+  animation: fadeInUp 0.6s ease-out both;
 }
 
 .animate-float {
   animation: float 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shine, .animate-fade-in, .animate-float, .animate-pulse {
+    animation: none !important;
+  }
 }
