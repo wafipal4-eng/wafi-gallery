@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "./supabase";
 
+let loggingOut = false;
+/** يُستدعى قبل تسجيل الخروج المقصود حتى نذهب للصفحة الرئيسية لا لصفحة الدخول */
+export function markLoggingOut() {
+  loggingOut = true;
+}
+
 /**
  * يتحقق أن المستخدم مسجّل دخول عبر Supabase Auth وأنه مدرج في جدول admins.
  * الحماية الحقيقية في قاعدة البيانات (RLS)، وهذا للتوجيه وتحسين التجربة فقط.
@@ -14,6 +20,7 @@ export function useAdmin() {
 
   useEffect(() => {
     let cancelled = false;
+    loggingOut = false;
 
     async function check() {
       const { data: { session } } = await supabase.auth.getSession();
@@ -36,7 +43,7 @@ export function useAdmin() {
 
     check();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") router.replace("/login");
+      if (event === "SIGNED_OUT" && !loggingOut) router.replace("/login");
     });
     return () => {
       cancelled = true;

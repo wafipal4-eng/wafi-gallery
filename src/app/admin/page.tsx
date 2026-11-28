@@ -4,20 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { supabase, IMAGES_BUCKET } from "@/lib/supabase";
-import { useAdmin } from "@/lib/useAdmin";
+import { supabase } from "@/lib/supabase";
+import { useAdmin, markLoggingOut } from "@/lib/useAdmin";
 import { Product } from "@/lib/types";
-import { normalizeArabic, num } from "@/lib/utils";
+import { normalizeArabic, num, deleteStorageImage } from "@/lib/utils";
 import Lightbox from "@/components/Lightbox";
 import FullPageMessage from "@/components/FullPageMessage";
-
-/** يستخرج مسار الملف داخل الـ bucket من الرابط العام (للصور المرفوعة على Storage فقط) */
-function storagePathFromUrl(url: string | null): string | null {
-  if (!url) return null;
-  const marker = `/storage/v1/object/public/${IMAGES_BUCKET}/`;
-  const i = url.indexOf(marker);
-  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length));
-}
+import ChangePassword from "@/components/ChangePassword";
 
 export default function Admin() {
   const isAdmin = useAdmin();
@@ -27,8 +20,6 @@ export default function Admin() {
   const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "hidden">("all");
   const [search, setSearch] = useState("");
-  const [newPass, setNewPass] = useState("");
-  const [passMsg, setPassMsg] = useState("");
   const [showInventory, setShowInventory] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
@@ -68,27 +59,12 @@ export default function Admin() {
       alert("تعذر حذف المنتج" + (error ? ": " + error.message : ""));
       return;
     }
-    const path = storagePathFromUrl(p.image_url);
-    if (path) await supabase.storage.from(IMAGES_BUCKET).remove([path]);
+    await deleteStorageImage(p.image_url);
     setProducts((prev) => prev.filter((x) => x.id !== p.id));
   }
 
-  async function changePassword() {
-    setPassMsg("");
-    if (newPass.length < 8) {
-      setPassMsg("كلمة المرور يجب أن تكون 8 أحرف على الأقل");
-      return;
-    }
-    const { error } = await supabase.auth.updateUser({ password: newPass });
-    if (error) {
-      setPassMsg("تعذر تغيير كلمة المرور: " + error.message);
-      return;
-    }
-    setPassMsg("تم تغيير كلمة المرور بنجاح");
-    setNewPass("");
-  }
-
   async function logout() {
+    markLoggingOut(); // حتى لا يحوّلنا مراقب الجلسة إلى صفحة الدخول بدل الرئيسية
     await supabase.auth.signOut();
     router.replace("/");
   }
@@ -155,17 +131,13 @@ export default function Admin() {
         </div>
 
         <div className="bg-white rounded-xl sm:rounded-2xl shadow mb-3 sm:mb-4 overflow-hidden">
-          <button onClick={() => { setShowPassword(!showPassword); setPassMsg(""); }} aria-expanded={showPassword} className="w-full p-3 sm:p-4 flex justify-between items-center text-right">
+          <button onClick={() => setShowPassword(!showPassword)} aria-expanded={showPassword} className="w-full p-3 sm:p-4 flex justify-between items-center text-right">
             <span className="font-bold text-[#064a3c] text-sm sm:text-base">تغيير كلمة المرور</span>
             <span className="text-gray-400">{showPassword ? "▲" : "▼"}</span>
           </button>
           {showPassword && (
-            <div className="px-3 sm:px-4 pb-3 sm:pb-4">
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                <input type="password" autoComplete="new-password" placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)" value={newPass} onChange={(e) => setNewPass(e.target.value)} className="flex-1 border rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-sm" />
-                <button onClick={changePassword} className="bg-[#064a3c] text-white px-4 sm:px-6 py-2 sm:py-3 rounded-xl text-sm">تغيير</button>
-              </div>
-              {passMsg && <p className="text-sm mt-2 text-gray-700" role="status">{passMsg}</p>}
+            <div className="px-3 sm:px-4 pb-3 sm:pb-4 border-t pt-3">
+              <ChangePassword />
             </div>
           )}
         </div>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAdmin } from "@/lib/useAdmin";
 import { DEFAULT_COLOR } from "@/lib/types";
+import { deleteStorageImage } from "@/lib/utils";
 import ProductForm, { ProductFormValues, ProductPayload } from "@/components/ProductForm";
 import FullPageMessage from "@/components/FullPageMessage";
 
@@ -15,6 +16,7 @@ function EditForm() {
   const id = useSearchParams().get("id");
   const [initial, setInitial] = useState<ProductFormValues | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [originalImage, setOriginalImage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -25,6 +27,7 @@ function EditForm() {
     supabase.from("products").select("*").eq("id", id).maybeSingle().then(({ data, error }) => {
       if (error) return setLoadError("تعذر تحميل المنتج: " + error.message);
       if (!data) return setLoadError("المنتج غير موجود، ربما تم حذفه");
+      setOriginalImage(data.image_url || null);
       setInitial({
         name: data.name || "",
         color: data.color || DEFAULT_COLOR,
@@ -42,6 +45,8 @@ function EditForm() {
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select("id");
     if (error) return "خطأ: " + error.message;
     if (!data || data.length === 0) return "لم يتم الحفظ: المنتج غير موجود أو لا تملك الصلاحية";
+    // إذا تغيّرت الصورة نحذف القديمة من Storage حتى لا تتراكم ملفات بلا فائدة
+    if (originalImage && originalImage !== payload.image_url) await deleteStorageImage(originalImage);
     router.push("/admin");
     return null;
   }

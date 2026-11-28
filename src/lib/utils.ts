@@ -46,6 +46,22 @@ export async function compressImage(file: File, maxSize = 1200, quality = 0.82):
   }
 }
 
+/** يستخرج مسار الملف داخل الـ bucket من الرابط العام (للصور المرفوعة على Storage فقط) */
+export function storagePathFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const marker = `/storage/v1/object/public/${IMAGES_BUCKET}/`;
+  const i = url.indexOf(marker);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split("?")[0]);
+}
+
+/** حذف صورة من Storage (يتجاهل الصور القديمة المحفوظة داخل قاعدة البيانات) */
+export async function deleteStorageImage(url: string | null | undefined): Promise<void> {
+  const path = storagePathFromUrl(url);
+  if (!path) return;
+  const { error } = await supabase.storage.from(IMAGES_BUCKET).remove([path]);
+  if (error) console.warn("تعذر حذف الصورة القديمة:", error.message);
+}
+
 /** رفع صورة إلى Supabase Storage وإرجاع رابطها العام */
 export async function uploadProductImage(file: File): Promise<string> {
   const blob = await compressImage(file);
