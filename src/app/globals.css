@@ -4,6 +4,8 @@
 
 body {
   font-family: 'Cairo', sans-serif;
+  background-color: #faf8f5;
+  color: #1f2937;
   margin: 0;
   padding: 0;
 }
@@ -38,7 +40,36 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-shine, .animate-fade-in, .animate-float, .animate-pulse {
+  .animate-shine, .animate-fade-in, .animate-float, .animate-pulse, .animate-twinkle {
     animation: none !important;
   }
+}
+
+/* ===== الوضع الليلي ===== */
+html.dark body {
+  background-color: #0a1411;
+  color: #e7e2d6;
+}
+
+html.dark ::selection {
+  background: rgba(217, 182, 93, 0.35);
+}
+
+/* حقول الإدخال في الوضع الليلي */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select {
+  background-color: #0f1d19;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ece7db;
+}
+html.dark input::placeholder {
+  color: #7d8a84;
+}
+
+/* انتقال ناعم للألوان عند التبديل فقط */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.6s ease, border-color 0.6s ease, color 0.6s ease, fill 0.6s ease, box-shadow 0.6s ease !important;
 }

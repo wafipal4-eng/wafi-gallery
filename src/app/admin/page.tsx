@@ -11,6 +11,7 @@ import { normalizeArabic, num, deleteStorageImage } from "@/lib/utils";
 import Lightbox from "@/components/Lightbox";
 import FullPageMessage from "@/components/FullPageMessage";
 import ChangePassword from "@/components/ChangePassword";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Admin() {
   const isAdmin = useAdmin();
@@ -87,71 +88,72 @@ export default function Admin() {
     <button
       onClick={() => setFilter(key)}
       aria-pressed={filter === key}
-      className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs ${filter === key ? "bg-[#064a3c] text-white" : "bg-gray-100"}`}
+      className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs ${filter === key ? "bg-[#064a3c] dark:bg-gradient-to-l dark:from-[#c9a24a] dark:to-[#e3c477] dark:text-[#0a1411] text-white" : "bg-gray-100 dark:bg-white/10"}`}
     >
       {label}
     </button>
   );
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] p-3 sm:p-4 md:p-6">
+    <div className="min-h-screen bg-[#faf8f5] dark:bg-[#0a1411] p-3 sm:p-4 md:p-6">
       <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-4 sm:mb-6">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4 sm:mb-6">
           <div className="flex items-center gap-2 sm:gap-3">
             <Image src="/logo.svg" alt="وافي" width={32} height={32} className="sm:w-10 sm:h-10" />
-            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-[#064a3c]">لوحة التحكم</h1>
+            <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-[#064a3c] dark:text-[#d9b65d]">لوحة التحكم</h1>
           </div>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-gray-600 text-xs sm:text-sm">عرض المعرض</Link>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <ThemeToggle />
+            <Link href="/" className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm">عرض المعرض</Link>
             <button onClick={logout} className="text-red-600 text-xs sm:text-sm">تسجيل الخروج</button>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl sm:rounded-2xl shadow mb-3 sm:mb-4 overflow-hidden">
+        <div className="bg-white dark:bg-[#11201b] rounded-xl sm:rounded-2xl shadow dark:shadow-black/40 mb-3 sm:mb-4 overflow-hidden">
           <button onClick={() => setShowInventory(!showInventory)} aria-expanded={showInventory} className="w-full p-3 sm:p-4 flex justify-between items-center text-right">
-            <span className="font-bold text-[#064a3c] text-sm sm:text-base">المخزون والأرباح</span>
-            <span className="text-gray-400">{showInventory ? "▲" : "▼"}</span>
+            <span className="font-bold text-[#064a3c] dark:text-[#d9b65d] text-sm sm:text-base">المخزون والأرباح</span>
+            <span className="text-gray-400 dark:text-gray-500">{showInventory ? "▲" : "▼"}</span>
           </button>
           {showInventory && (
             <div className="px-3 sm:px-4 pb-3 sm:pb-4 grid grid-cols-3 gap-2 sm:gap-4">
               <div className="text-center">
-                <p className="text-lg sm:text-2xl font-bold text-[#064a3c]">{fmt(totalCapital)} ₪</p>
-                <p className="text-xs sm:text-sm text-gray-500">رأس المال</p>
+                <p className="text-lg sm:text-2xl font-bold text-[#064a3c] dark:text-[#d9b65d]">{fmt(totalCapital)} ₪</p>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">رأس المال</p>
               </div>
               <div className="text-center">
-                <p className="text-lg sm:text-2xl font-bold text-[#064a3c]">{fmt(totalProfit)} ₪</p>
-                <p className="text-xs sm:text-sm text-gray-500">الأرباح المتوقعة</p>
+                <p className="text-lg sm:text-2xl font-bold text-[#064a3c] dark:text-[#d9b65d]">{fmt(totalProfit)} ₪</p>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">الأرباح المتوقعة</p>
               </div>
               <div className="text-center">
-                <p className="text-lg sm:text-2xl font-bold text-[#064a3c]">{fmt(totalStock)}</p>
-                <p className="text-xs sm:text-sm text-gray-500">المخزون</p>
+                <p className="text-lg sm:text-2xl font-bold text-[#064a3c] dark:text-[#d9b65d]">{fmt(totalStock)}</p>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">المخزون</p>
               </div>
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-xl sm:rounded-2xl shadow mb-3 sm:mb-4 overflow-hidden">
+        <div className="bg-white dark:bg-[#11201b] rounded-xl sm:rounded-2xl shadow dark:shadow-black/40 mb-3 sm:mb-4 overflow-hidden">
           <button onClick={() => setShowPassword(!showPassword)} aria-expanded={showPassword} className="w-full p-3 sm:p-4 flex justify-between items-center text-right">
-            <span className="font-bold text-[#064a3c] text-sm sm:text-base">تغيير كلمة المرور</span>
-            <span className="text-gray-400">{showPassword ? "▲" : "▼"}</span>
+            <span className="font-bold text-[#064a3c] dark:text-[#d9b65d] text-sm sm:text-base">تغيير كلمة المرور</span>
+            <span className="text-gray-400 dark:text-gray-500">{showPassword ? "▲" : "▼"}</span>
           </button>
           {showPassword && (
-            <div className="px-3 sm:px-4 pb-3 sm:pb-4 border-t pt-3">
+            <div className="px-3 sm:px-4 pb-3 sm:pb-4 border-t dark:border-white/10 pt-3">
               <ChangePassword />
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-xl sm:rounded-2xl shadow overflow-hidden">
-          <div className="p-3 sm:p-4 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <h2 className="font-bold text-[#064a3c] text-sm sm:text-base">المنتجات ({products.length})</h2>
+        <div className="bg-white dark:bg-[#11201b] rounded-xl sm:rounded-2xl shadow dark:shadow-black/40 overflow-hidden">
+          <div className="p-3 sm:p-4 border-b dark:border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="font-bold text-[#064a3c] dark:text-[#d9b65d] text-sm sm:text-base">المنتجات ({products.length})</h2>
             <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
               <input
                 type="search"
                 placeholder="بحث..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full sm:w-36 md:w-48 border border-gray-200 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#064a3c]/20"
+                className="w-full sm:w-36 md:w-48 border dark:border-white/10 border-gray-200 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm bg-white dark:bg-[#11201b] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#064a3c]/20 dark:focus:ring-[#d9b65d]/25"
               />
               <div className="flex gap-1 sm:gap-2">
                 {filterBtn("all", "الكل")}
@@ -159,19 +161,19 @@ export default function Admin() {
                 {filterBtn("hidden", "مخفي")}
               </div>
             </div>
-            <Link href="/admin/add" className="bg-[#064a3c] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap">إضافة منتج</Link>
+            <Link href="/admin/add" className="bg-[#064a3c] dark:bg-gradient-to-l dark:from-[#c9a24a] dark:to-[#e3c477] dark:text-[#0a1411] text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap">إضافة منتج</Link>
           </div>
           {loading ? (
-            <div className="p-6 sm:p-8 text-center text-gray-500 text-sm">جاري التحميل...</div>
+            <div className="p-6 sm:p-8 text-center text-gray-500 dark:text-gray-400 text-sm">جاري التحميل...</div>
           ) : loadError ? (
             <div className="p-6 sm:p-8 text-center text-red-600 text-sm">
               {loadError}
-              <button onClick={fetchProducts} className="block mx-auto mt-3 text-[#064a3c] underline">إعادة المحاولة</button>
+              <button onClick={fetchProducts} className="block mx-auto mt-3 text-[#064a3c] dark:text-[#d9b65d] underline">إعادة المحاولة</button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="p-6 sm:p-8 text-center text-gray-500 text-sm">{products.length === 0 ? "لا توجد منتجات بعد" : "لا توجد نتائج مطابقة"}</div>
+            <div className="p-6 sm:p-8 text-center text-gray-500 dark:text-gray-400 text-sm">{products.length === 0 ? "لا توجد منتجات بعد" : "لا توجد نتائج مطابقة"}</div>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y dark:divide-white/10">
               {filtered.map((p) => {
                 const details = `${p.color || ""}${p.size ? ` • ${p.size}` : ""}${p.number ? ` • ${p.number}` : ""}`;
                 return (
@@ -182,35 +184,35 @@ export default function Admin() {
                         src={p.image_url || "/logo.svg"}
                         alt={p.name}
                         loading="lazy"
-                        className="w-12 h-12 sm:w-16 sm:h-16 object-contain rounded-lg bg-gray-50 cursor-pointer hover:opacity-80 transition-opacity"
+                        className="w-12 h-12 sm:w-16 sm:h-16 object-contain rounded-lg bg-gray-50 dark:bg-white/5 cursor-pointer hover:opacity-80 transition-opacity"
                         onClick={() => p.image_url && setLightbox(p.image_url)}
                       />
                       <div className="flex-1 sm:hidden">
                         <p className="font-semibold text-sm">{p.name}</p>
-                        <p className="text-xs text-gray-500">{details}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{details}</p>
                       </div>
                     </div>
                     <div className="hidden sm:block flex-1">
                       <p className="font-semibold">{p.name}</p>
-                      <p className="text-sm text-gray-500">{details}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{details}</p>
                     </div>
                     <div className="flex gap-4 sm:gap-6 text-xs sm:text-sm w-full sm:w-auto justify-between sm:justify-start">
                       <div className="text-center">
-                        <p className="text-gray-500">التكلفة</p>
+                        <p className="text-gray-500 dark:text-gray-400">التكلفة</p>
                         <p className="font-medium">{num(p.cost_price)} ₪</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-gray-500">البيع</p>
-                        <p className="font-medium text-[#064a3c]">{num(p.selling_price)} ₪</p>
+                        <p className="text-gray-500 dark:text-gray-400">البيع</p>
+                        <p className="font-medium text-[#064a3c] dark:text-[#d9b65d]">{num(p.selling_price)} ₪</p>
                       </div>
                       <div className="text-center">
-                        <p className="text-gray-500">الكمية</p>
+                        <p className="text-gray-500 dark:text-gray-400">الكمية</p>
                         <p className={`font-medium ${num(p.quantity) === 0 ? "text-red-600" : ""}`}>{num(p.quantity)}</p>
                       </div>
                     </div>
                     <div className="flex gap-2 sm:gap-3 items-center w-full sm:w-auto justify-end">
-                      <Link href={`/admin/edit?id=${encodeURIComponent(p.id)}`} className="text-blue-600 text-xs sm:text-sm">تعديل</Link>
-                      <button onClick={() => toggleActive(p)} className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs ${p.is_active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                      <Link href={`/admin/edit?id=${encodeURIComponent(p.id)}`} className="text-blue-600 dark:text-sky-400 text-xs sm:text-sm">تعديل</Link>
+                      <button onClick={() => toggleActive(p)} className={`px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs ${p.is_active ? "bg-green-100 dark:bg-emerald-900/40 text-green-700 dark:text-emerald-300" : "bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400"}`}>
                         {p.is_active ? "نشط" : "مخفي"}
                       </button>
                       <button onClick={() => deleteProduct(p)} className="text-red-500 text-xs sm:text-sm">حذف</button>

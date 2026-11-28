@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { COLORS, DEFAULT_COLOR, SIZES } from "@/lib/types";
 import { uploadProductImage } from "@/lib/utils";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export interface ProductFormValues {
   name: string;
@@ -107,55 +108,55 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
     if (err) setError(err);
   }
 
-  const inputCls = "w-full border rounded-xl px-4 py-3";
+  const inputCls = "w-full border dark:border-white/10 rounded-xl px-4 py-3";
 
   return (
-    <div className="min-h-screen bg-[#faf8f5] p-4 sm:p-6">
+    <div className="min-h-screen bg-[#faf8f5] dark:bg-[#0a1411] p-4 sm:p-6">
       <div className="max-w-xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-[#064a3c]">{title}</h1>
-          <Link href="/admin" className="text-[#064a3c] text-sm">رجوع</Link>
+          <h1 className="text-2xl font-bold text-[#064a3c] dark:text-[#d9b65d]">{title}</h1>
+          <div className="flex items-center gap-3"><ThemeToggle /><Link href="/admin" className="text-[#064a3c] dark:text-[#d9b65d] text-sm">رجوع</Link></div>
         </div>
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-lg p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-[#11201b] rounded-3xl shadow-lg dark:shadow-black/40 p-6 space-y-4">
           <label className="block">
-            <span className="block text-sm text-gray-600 mb-1">اسم المنتج</span>
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">اسم المنتج</span>
             <input type="text" value={v.name} onChange={(e) => set("name", e.target.value)} className={inputCls} required />
           </label>
           <label className="block">
-            <span className="block text-sm text-gray-600 mb-1">اللون</span>
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">اللون</span>
             <select value={v.color} onChange={(e) => set("color", e.target.value)} className={inputCls}>
               {colorOptions.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-sm text-gray-600 mb-1">الحجم (اختياري)</span>
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">الحجم (اختياري)</span>
             <select value={v.size} onChange={(e) => set("size", e.target.value)} className={inputCls}>
               <option value="">بدون</option>
               {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-sm text-gray-600 mb-1">النمرة (اختياري)</span>
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">النمرة (اختياري)</span>
             <input type="text" value={v.number} onChange={(e) => set("number", e.target.value)} className={inputCls} />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <label className="block">
-              <span className="block text-sm text-gray-600 mb-1">سعر البيع ₪</span>
+              <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">سعر البيع ₪</span>
               <input type="number" inputMode="decimal" min="0" step="0.01" value={v.sellingPrice} onChange={(e) => set("sellingPrice", e.target.value)} className={inputCls} required />
             </label>
             <label className="block">
-              <span className="block text-sm text-gray-600 mb-1">سعر التكلفة ₪</span>
+              <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">سعر التكلفة ₪</span>
               <input type="number" inputMode="decimal" min="0" step="0.01" value={v.costPrice} onChange={(e) => set("costPrice", e.target.value)} className={inputCls} required />
             </label>
             <label className="block">
-              <span className="block text-sm text-gray-600 mb-1">الكمية</span>
+              <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">الكمية</span>
               <input type="number" inputMode="numeric" min="0" step="1" value={v.quantity} onChange={(e) => set("quantity", e.target.value)} className={inputCls} required />
             </label>
           </div>
           <div>
-            <label className="block text-sm text-gray-600 mb-2" htmlFor="product-image">رفع صورة من الهاتف</label>
+            <label className="block text-sm text-gray-600 dark:text-gray-300 mb-2" htmlFor="product-image">رفع صورة من الهاتف</label>
             <input id="product-image" type="file" accept="image/*" onChange={handleFileUpload} disabled={uploading} className={inputCls} />
-            {uploading && <p className="text-sm text-gray-500 mt-2">جاري رفع الصورة...</p>}
+            {uploading && <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">جاري رفع الصورة...</p>}
           </div>
           {v.imageUrl && (
             <div className="text-center">
@@ -165,7 +166,7 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
             </div>
           )}
           {error && <p className="text-red-600 text-sm text-center" role="alert">{error}</p>}
-          <button type="submit" disabled={saving || uploading} className="w-full bg-[#064a3c] text-white rounded-xl py-3 font-semibold hover:bg-[#053d32] disabled:opacity-50">
+          <button type="submit" disabled={saving || uploading} className="w-full bg-[#064a3c] dark:bg-gradient-to-l dark:from-[#c9a24a] dark:to-[#e3c477] dark:text-[#0a1411] text-white rounded-xl py-3 font-semibold hover:bg-[#053d32] dark:hover:from-[#d9b65d] dark:hover:to-[#f0d590] disabled:opacity-50">
             {saving ? "جاري الحفظ..." : submitLabel}
           </button>
         </form>
