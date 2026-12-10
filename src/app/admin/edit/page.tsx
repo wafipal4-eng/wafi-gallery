@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAdmin } from "@/lib/useAdmin";
 import { DEFAULT_COLOR } from "@/lib/types";
-import { deleteStorageImage } from "@/lib/utils";
+import { deleteStorageImage, refreshSite } from "@/lib/utils";
 import ProductForm, { ProductFormValues, ProductPayload } from "@/components/ProductForm";
 import FullPageMessage from "@/components/FullPageMessage";
 
@@ -47,6 +47,7 @@ function EditForm() {
     if (!data || data.length === 0) return "لم يتم الحفظ: المنتج غير موجود أو لا تملك الصلاحية";
     // إذا تغيّرت الصورة نحذف القديمة من Storage حتى لا تتراكم ملفات بلا فائدة
     if (originalImage && originalImage !== payload.image_url) await deleteStorageImage(originalImage);
+    await refreshSite();
     router.push("/admin");
     return null;
   }

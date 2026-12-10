@@ -14,7 +14,7 @@ module.exports = {
         twinkle: "twinkle 2.8s ease-in-out infinite",
       },
       fontFamily: {
-        cairo: ['Cairo', 'sans-serif'],
+        cairo: ['var(--font-cairo)', 'Cairo', 'sans-serif'],
       },
     },
   },

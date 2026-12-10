@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Cairo', sans-serif;
+  font-family: var(--font-cairo), 'Cairo', sans-serif;
   background-color: #faf8f5;
   color: #1f2937;
   margin: 0;

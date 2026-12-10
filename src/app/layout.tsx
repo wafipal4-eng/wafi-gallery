@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Cairo } from "next/font/google";
 import "./globals.css";
+
+// الخط يُحمَّل من نفس موقعنا (بدل Google Fonts) فلا ينتظر الزائر اتصالاً خارجياً
+const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-cairo" });
 
 export const metadata: Metadata = {
   title: "وافي - معرض المنتجات",
@@ -16,12 +20,9 @@ const themeScript = `(function(){try{var t=localStorage.getItem("theme");var d=t
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={cairo.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
       <body className="font-cairo">{children}</body>
     </html>

@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAdmin, markLoggingOut } from "@/lib/useAdmin";
 import { Product } from "@/lib/types";
-import { normalizeArabic, num, deleteStorageImage } from "@/lib/utils";
+import { normalizeArabic, num, deleteStorageImage, refreshSite, thumbUrl } from "@/lib/utils";
+import { useImageUpgrade } from "@/lib/useImageUpgrade";
 import Lightbox from "@/components/Lightbox";
 import FullPageMessage from "@/components/FullPageMessage";
 import ChangePassword from "@/components/ChangePassword";
@@ -26,6 +27,7 @@ export default function Admin() {
   const [showPassword, setShowPassword] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const closeLightbox = useCallback(() => setLightbox(null), []);
 
   const fetchProducts = useCallback(async () => {
@@ -35,7 +37,10 @@ export default function Admin() {
     if (error) setLoadError("تعذر تحميل المنتجات: " + error.message);
     setProducts((data as Product[]) || []);
     setLoading(false);
+    if (!error) setLoaded(true);
   }, []);
+
+  const upgrade = useImageUpgrade(products, loaded, fetchProducts);
 
   useEffect(() => {
     if (isAdmin) fetchProducts();
@@ -50,6 +55,7 @@ export default function Admin() {
       return;
     }
     setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, is_active: !p.is_active } : x)));
+    refreshSite();
   }
 
   async function deleteProduct(p: Product) {
@@ -63,6 +69,7 @@ export default function Admin() {
     }
     await deleteStorageImage(p.image_url);
     setProducts((prev) => prev.filter((x) => x.id !== p.id));
+    refreshSite();
   }
 
   async function logout() {
@@ -109,6 +116,12 @@ export default function Admin() {
             <button onClick={logout} className="text-red-600 text-xs sm:text-sm">تسجيل الخروج</button>
           </div>
         </div>
+
+        {upgrade && (
+          <div className="bg-amber-50 dark:bg-[#d9b65d]/10 text-amber-900 dark:text-[#d9b65d] rounded-xl p-3 mb-3 sm:mb-4 text-xs sm:text-sm text-center" role="status">
+            جاري تسريع صور المنتجات القديمة ({upgrade.done} من {upgrade.total})... ابقَ في هذه الصفحة حتى ينتهي
+          </div>
+        )}
 
         <div className="bg-white dark:bg-[#11201b] rounded-xl sm:rounded-2xl shadow dark:shadow-black/40 mb-3 sm:mb-4 overflow-hidden">
           <button onClick={() => setShowInventory(!showInventory)} aria-expanded={showInventory} className="w-full p-3 sm:p-4 flex justify-between items-center text-right">
@@ -182,9 +195,14 @@ export default function Admin() {
                     <div className="flex items-center gap-3 w-full sm:w-auto">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={p.image_url || "/logo.svg"}
+                        src={thumbUrl(p.image_url) || "/logo.svg"}
                         alt={p.name}
                         loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallback) { img.dataset.fallback = "1"; img.src = p.image_url || "/logo.svg"; }
+                        }}
                         className="w-12 h-12 sm:w-16 sm:h-16 object-contain rounded-lg bg-gray-50 dark:bg-white/5 cursor-pointer hover:opacity-80 transition-opacity"
                         onClick={() => p.image_url && setLightbox(p.image_url)}
                       />
