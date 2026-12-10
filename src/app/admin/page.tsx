@@ -12,6 +12,7 @@ import Lightbox from "@/components/Lightbox";
 import FullPageMessage from "@/components/FullPageMessage";
 import ChangePassword from "@/components/ChangePassword";
 import ThemeToggle from "@/components/ThemeToggle";
+import ColorDot from "@/components/ColorDot";
 
 export default function Admin() {
   const isAdmin = useAdmin();
@@ -189,12 +190,12 @@ export default function Admin() {
                       />
                       <div className="flex-1 sm:hidden">
                         <p className="font-semibold text-sm">{p.name}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{details}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5"><ColorDot color={p.color} className="w-3 h-3" />{details}</p>
                       </div>
                     </div>
                     <div className="hidden sm:block flex-1">
                       <p className="font-semibold">{p.name}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{details}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5"><ColorDot color={p.color} className="w-3 h-3" />{details}</p>
                     </div>
                     <div className="flex gap-4 sm:gap-6 text-xs sm:text-sm w-full sm:w-auto justify-between sm:justify-start">
                       <div className="text-center">

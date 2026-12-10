@@ -8,6 +8,7 @@ import { PublicProduct as Product } from "@/lib/types";
 import { normalizeArabic, num } from "@/lib/utils";
 import Lightbox from "@/components/Lightbox";
 import ThemeToggle from "@/components/ThemeToggle";
+import ColorDot from "@/components/ColorDot";
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -129,13 +130,16 @@ export default function Home() {
                   {soldOut && <span className="absolute top-2 right-2 bg-red-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 rounded-full">نفدت الكمية</span>}
                 </div>
                 <div className="p-3 sm:p-4 text-center">
-                  <h3 className="font-bold text-sm sm:text-base mb-2 sm:mb-3 text-gray-800 dark:text-gray-100 line-clamp-2">{product.name}</h3>
+                  <h3 className="font-bold text-sm sm:text-base mb-1 text-gray-800 dark:text-gray-100 line-clamp-2">{product.name}</h3>
+                  <div className="h-5 mb-2 sm:mb-3 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-gray-600 dark:text-gray-300">
+                    {product.color && product.color !== "بلا" && (<><ColorDot color={product.color} /><span>{product.color}</span></>)}
+                  </div>
                   <button onClick={() => toggleReveal(product.id)} aria-expanded={revealedId === product.id} className="w-full border-2 border-[#064a3c] dark:border-[#d9b65d] text-[#064a3c] dark:text-[#d9b65d] rounded-full py-2 sm:py-3 text-sm sm:text-base font-semibold hover:bg-[#064a3c] dark:hover:bg-[#d9b65d] hover:text-white dark:hover:text-[#0a1411] transition-colors">
                     {revealedId === product.id ? "إخفاء" : "عرض"}
                   </button>
                   {revealedId === product.id && (
                     <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-white dark:bg-[#11201b] rounded-xl text-xs sm:text-sm space-y-1">
-                      <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">اللون:</span><span className="font-medium">{product.color || "بلا"}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">اللون:</span><span className="font-medium inline-flex items-center gap-1.5"><ColorDot color={product.color} className="w-3 h-3" />{product.color || "بلا"}</span></div>
                       {product.size && <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">الحجم:</span><span className="font-medium">{product.size}</span></div>}
                       {product.number && <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">النمرة:</span><span className="font-medium">{product.number}</span></div>}
                       <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">الكمية:</span><span className="font-medium">{soldOut ? "نفدت" : num(product.quantity)}</span></div>

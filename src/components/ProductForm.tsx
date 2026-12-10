@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { COLORS, DEFAULT_COLOR, SIZES } from "@/lib/types";
+import { COLORS, DEFAULT_COLOR, SIZES, colorHex } from "@/lib/types";
 import { uploadProductImage } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -122,12 +122,35 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
             <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">اسم المنتج</span>
             <input type="text" value={v.name} onChange={(e) => set("name", e.target.value)} className={inputCls} required />
           </label>
-          <label className="block">
-            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">اللون</span>
-            <select value={v.color} onChange={(e) => set("color", e.target.value)} className={inputCls}>
-              {colorOptions.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </label>
+          <div className="block">
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-2">
+              اللون: <span className="font-semibold text-[#064a3c] dark:text-[#d9b65d]">{v.color || DEFAULT_COLOR}</span>
+            </span>
+            <div role="radiogroup" aria-label="اللون" className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+              {colorOptions.map((c) => {
+                const hex = colorHex(c);
+                const selected = v.color === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => set("color", c)}
+                    className={`flex flex-col items-center gap-1 rounded-xl p-1.5 text-[11px] leading-tight border transition-colors ${selected ? "border-[#064a3c] dark:border-[#d9b65d] bg-[#064a3c]/5 dark:bg-[#d9b65d]/10 font-semibold" : "border-transparent hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                  >
+                    <span
+                      className={`w-7 h-7 rounded-full ring-1 ring-black/15 dark:ring-white/25 flex items-center justify-center ${selected ? "ring-2 ring-offset-2 ring-[#064a3c] dark:ring-[#d9b65d] dark:ring-offset-[#11201b]" : ""}`}
+                      style={{ background: hex || "transparent" }}
+                    >
+                      {!hex && <span className="text-gray-400 text-xs">—</span>}
+                    </span>
+                    <span className="text-gray-700 dark:text-gray-200 text-center">{c}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <label className="block">
             <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">الحجم (اختياري)</span>
             <select value={v.size} onChange={(e) => set("size", e.target.value)} className={inputCls}>
