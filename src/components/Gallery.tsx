@@ -167,14 +167,13 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
                 </div>
                 <div className="p-3 sm:p-4 text-center">
                   <h3 className="font-bold text-sm sm:text-base mb-1 text-gray-800 dark:text-gray-100 line-clamp-2">{product.name}</h3>
-                  <div className="h-5 mb-2 sm:mb-3 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-gray-600 dark:text-gray-300">
+                  <div className="h-5 mb-1 flex items-center justify-center gap-1.5 text-[11px] sm:text-xs text-gray-600 dark:text-gray-300">
                     {product.color && product.color !== "بلا" && (<><ColorDot color={product.color} /><span>{product.color}</span></>)}
-                    {product.unit && (
-                      <span className="inline-flex items-center rounded-full bg-[#064a3c]/10 dark:bg-[#d9b65d]/15 text-[#064a3c] dark:text-[#d9b65d] font-semibold px-2 py-0.5">
-                        بال{product.unit}
-                      </span>
-                    )}
                   </div>
+                  <p className="mb-2 sm:mb-3 font-bold text-sm sm:text-base text-[#064a3c] dark:text-[#d9b65d]">
+                    {num(product.selling_price)} ₪
+                    {product.unit && <span className="font-medium text-xs sm:text-sm text-gray-500 dark:text-gray-400"> / {product.unit}</span>}
+                  </p>
                   <button onClick={() => toggleReveal(product.id)} aria-expanded={revealedId === product.id} className="w-full border-2 border-[#064a3c] dark:border-[#d9b65d] text-[#064a3c] dark:text-[#d9b65d] rounded-full py-2 sm:py-3 text-sm sm:text-base font-semibold hover:bg-[#064a3c] dark:hover:bg-[#d9b65d] hover:text-white dark:hover:text-[#0a1411] transition-colors">
                     {revealedId === product.id ? "إخفاء" : "عرض"}
                   </button>
