@@ -61,6 +61,8 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
   const [error, setError] = useState("");
 
   // إذا كان لون المنتج القديم غير موجود في القائمة نضيفه حتى لا يضيع
+  // إذا كان للمنتج وحدة قديمة غير موجودة في القائمة نعرضها حتى لا تضيع
+  const unitOptions = !v.unit.trim() || UNITS.includes(v.unit.trim()) ? UNITS : [...UNITS, v.unit.trim()];
   const colorOptions = COLORS.includes(v.color) || !v.color ? COLORS : [...COLORS, v.color];
 
   function set<K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) {
@@ -206,9 +208,9 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
             </label>
           </div>
           <div className="block">
-            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-2">الوحدة (اختياري): السعر يظهر في المعرض لكل وحدة</span>
-            <div className="flex flex-wrap gap-2 mb-2">
-              {["", ...UNITS].map((u) => {
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-2">الوحدة (اختياري): تظهر على المنتج في المعرض</span>
+            <div className="grid grid-cols-5 gap-2">
+              {["", ...unitOptions].map((u) => {
                 const selected = v.unit.trim() === u;
                 return (
                   <button
@@ -216,22 +218,13 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
                     type="button"
                     aria-pressed={selected}
                     onClick={() => set("unit", u)}
-                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${selected ? "bg-[#064a3c] text-white border-[#064a3c] dark:bg-[#d9b65d] dark:text-[#0a1411] dark:border-[#d9b65d] font-semibold" : "border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                    className={`px-3 py-2.5 rounded-xl text-sm border transition-colors ${selected ? "bg-[#064a3c] text-white border-[#064a3c] dark:bg-[#d9b65d] dark:text-[#0a1411] dark:border-[#d9b65d] font-semibold" : "border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"}`}
                   >
                     {u || "بدون"}
                   </button>
                 );
               })}
             </div>
-            <input
-              type="text"
-              value={v.unit}
-              onChange={(e) => set("unit", e.target.value)}
-              placeholder="أو اكتب وحدة أخرى، مثلاً: باكيت"
-              maxLength={20}
-              aria-label="الوحدة"
-              className={inputCls}
-            />
             {v.sellingPrice !== "" && Number.isFinite(Number(v.sellingPrice)) && (
               <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
                 سيظهر السعر في المعرض هكذا:{" "}

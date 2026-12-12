@@ -54,8 +54,8 @@ export function colorHex(name?: string | null): string {
 export const DEFAULT_COLOR = "بلا";
 export const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 
-// وحدات البيع المقترحة (يمكن أيضاً كتابة وحدة أخرى يدوياً)
-export const UNITS = ["قطعة", "حبة", "كيلو", "غرام", "لتر", "متر", "علبة", "كرتونة", "دزينة", "طقم", "زوج"];
+// وحدات البيع المتاحة في لوحة التحكم
+export const UNITS = ["حبة", "قطعة", "كيلو", "لتر"];
 
 /** أقصى عدد صور للمنتج الواحد */
 export const MAX_IMAGES = 8;

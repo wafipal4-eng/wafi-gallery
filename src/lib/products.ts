@@ -13,7 +13,10 @@ export async function fetchPublicProducts(): Promise<{ products: PublicProduct[]
     supabase.from("products").select(columns).eq("is_active", true).order("created_at", { ascending: false });
   let { data, error } = await query(PUBLIC_PRODUCT_COLUMNS_V7);
   // إن لم يُشغَّل supabase-v7.sql بعد، نعرض المنتجات بالأعمدة القديمة بدل أن يتوقف المعرض
-  if (error) ({ data, error } = await query(PUBLIC_PRODUCT_COLUMNS));
+  if (error) {
+    console.warn("أعمدة الوحدة/الملاحظات/الصور غير متاحة للزوار، شغّل supabase-v7.sql:", error.message);
+    ({ data, error } = await query(PUBLIC_PRODUCT_COLUMNS));
+  }
   if (error) return { products: [], error: true };
   const isInline = (u: string | null | undefined) => Boolean(u && u.startsWith("data:"));
   const products = ((data as unknown as PublicProduct[]) || []).map((p) => ({
