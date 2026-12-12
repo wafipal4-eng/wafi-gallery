@@ -3,9 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { supabase, isMissingV7Columns, V7_SQL_HINT } from "@/lib/supabase";
 import { useAdmin } from "@/lib/useAdmin";
-import { DEFAULT_COLOR } from "@/lib/types";
+import { DEFAULT_COLOR, productImages } from "@/lib/types";
 import { deleteStorageImage, refreshSite } from "@/lib/utils";
 import ProductForm, { ProductFormValues, ProductPayload } from "@/components/ProductForm";
 import FullPageMessage from "@/components/FullPageMessage";
@@ -16,7 +16,7 @@ function EditForm() {
   const id = useSearchParams().get("id");
   const [initial, setInitial] = useState<ProductFormValues | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [originalImage, setOriginalImage] = useState<string | null>(null);
+  const [originalImages, setOriginalImages] = useState<string[]>([]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -27,7 +27,7 @@ function EditForm() {
     supabase.from("products").select("*").eq("id", id).maybeSingle().then(({ data, error }) => {
       if (error) return setLoadError("تعذر تحميل المنتج: " + error.message);
       if (!data) return setLoadError("المنتج غير موجود، ربما تم حذفه");
-      setOriginalImage(data.image_url || null);
+      setOriginalImages(productImages(data));
       setInitial({
         name: data.name || "",
         color: data.color || DEFAULT_COLOR,
@@ -36,17 +36,21 @@ function EditForm() {
         sellingPrice: data.selling_price?.toString() ?? "",
         costPrice: data.cost_price?.toString() ?? "",
         quantity: data.quantity?.toString() ?? "",
-        imageUrl: data.image_url || "",
+        unit: data.unit || "",
+        notes: data.notes || "",
+        images: productImages(data),
       });
     });
   }, [id, isAdmin]);
 
   async function save(payload: ProductPayload) {
     const { data, error } = await supabase.from("products").update(payload).eq("id", id).select("id");
-    if (error) return "خطأ: " + error.message;
+    if (error) return isMissingV7Columns(error) ? V7_SQL_HINT : "خطأ: " + error.message;
     if (!data || data.length === 0) return "لم يتم الحفظ: المنتج غير موجود أو لا تملك الصلاحية";
-    // إذا تغيّرت الصورة نحذف القديمة من Storage حتى لا تتراكم ملفات بلا فائدة
-    if (originalImage && originalImage !== payload.image_url) await deleteStorageImage(originalImage);
+    // الصور التي حُذفت من المنتج نحذفها من Storage حتى لا تتراكم ملفات بلا فائدة
+    for (const url of originalImages) {
+      if (!payload.images.includes(url)) await deleteStorageImage(url);
+    }
     await refreshSite();
     router.push("/admin");
     return null;

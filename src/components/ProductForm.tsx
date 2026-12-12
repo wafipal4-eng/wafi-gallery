@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { COLORS, DEFAULT_COLOR, SIZES, colorHex } from "@/lib/types";
+import { COLORS, DEFAULT_COLOR, SIZES, UNITS, MAX_IMAGES, colorHex, formatPrice } from "@/lib/types";
 import { uploadProductImage } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -14,7 +14,9 @@ export interface ProductFormValues {
   sellingPrice: string;
   costPrice: string;
   quantity: string;
-  imageUrl: string;
+  unit: string;
+  notes: string;
+  images: string[];
 }
 
 export const emptyProduct: ProductFormValues = {
@@ -25,7 +27,9 @@ export const emptyProduct: ProductFormValues = {
   sellingPrice: "",
   costPrice: "",
   quantity: "",
-  imageUrl: "",
+  unit: "",
+  notes: "",
+  images: [],
 };
 
 export interface ProductPayload {
@@ -37,6 +41,9 @@ export interface ProductPayload {
   cost_price: number;
   quantity: number;
   image_url: string | null;
+  images: string[];
+  unit: string | null;
+  notes: string | null;
 }
 
 interface Props {
@@ -50,6 +57,7 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
   const [v, setV] = useState<ProductFormValues>(initial);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [error, setError] = useState("");
 
   // إذا كان لون المنتج القديم غير موجود في القائمة نضيفه حتى لا يضيع
@@ -60,23 +68,41 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const all = Array.from(e.target.files || []);
     e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setError("الملف المختار ليس صورة");
-      return;
-    }
-    setError("");
+    if (all.length === 0) return;
+    const files = all.filter((f) => f.type.startsWith("image/"));
+    const room = MAX_IMAGES - v.images.length;
+    let warning = files.length < all.length ? "بعض الملفات المختارة ليست صوراً وتم تجاهلها. " : "";
+    if (files.length > room) warning += `الحد الأقصى ${MAX_IMAGES} صور للمنتج، تمت إضافة أول ${Math.max(room, 0)} فقط.`;
+    const toUpload = files.slice(0, Math.max(room, 0));
+    setError(warning.trim());
+    if (toUpload.length === 0) return;
     setUploading(true);
     try {
-      const url = await uploadProductImage(file);
-      set("imageUrl", url);
+      for (let i = 0; i < toUpload.length; i++) {
+        setUploadProgress(`جاري رفع الصورة ${i + 1} من ${toUpload.length}...`);
+        const url = await uploadProductImage(toUpload[i]);
+        setV((prev) => ({ ...prev, images: [...prev.images, url] }));
+      }
     } catch (err) {
       setError("تعذر رفع الصورة: " + (err as Error).message);
     } finally {
       setUploading(false);
+      setUploadProgress("");
     }
+  }
+
+  function removeImage(index: number) {
+    setV((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+  }
+
+  function makeMain(index: number) {
+    setV((prev) => {
+      const imgs = [...prev.images];
+      const [picked] = imgs.splice(index, 1);
+      return { ...prev, images: [picked, ...imgs] };
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -102,7 +128,10 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
       selling_price: selling,
       cost_price: cost,
       quantity: qty,
-      image_url: v.imageUrl || null,
+      image_url: v.images[0] || null,
+      images: v.images,
+      unit: v.unit.trim() || null,
+      notes: v.notes.trim() || null,
     });
     setSaving(false);
     if (err) setError(err);
@@ -176,16 +205,76 @@ export default function ProductForm({ title, submitLabel, initial, onSubmit }: P
               <input type="number" inputMode="numeric" min="0" step="1" value={v.quantity} onChange={(e) => set("quantity", e.target.value)} className={inputCls} required />
             </label>
           </div>
-          <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-300 mb-2" htmlFor="product-image">رفع صورة من الهاتف</label>
-            <input id="product-image" type="file" accept="image/*" onChange={handleFileUpload} disabled={uploading} className={inputCls} />
-            {uploading && <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">جاري رفع الصورة...</p>}
+          <div className="block">
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-2">الوحدة (اختياري): السعر يظهر في المعرض لكل وحدة</span>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {["", ...UNITS].map((u) => {
+                const selected = v.unit.trim() === u;
+                return (
+                  <button
+                    key={u || "none"}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => set("unit", u)}
+                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${selected ? "bg-[#064a3c] text-white border-[#064a3c] dark:bg-[#d9b65d] dark:text-[#0a1411] dark:border-[#d9b65d] font-semibold" : "border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5"}`}
+                  >
+                    {u || "بدون"}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              value={v.unit}
+              onChange={(e) => set("unit", e.target.value)}
+              placeholder="أو اكتب وحدة أخرى، مثلاً: باكيت"
+              maxLength={20}
+              aria-label="الوحدة"
+              className={inputCls}
+            />
+            {v.sellingPrice !== "" && Number.isFinite(Number(v.sellingPrice)) && (
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                سيظهر السعر في المعرض هكذا:{" "}
+                <span className="font-bold text-[#064a3c] dark:text-[#d9b65d]">{formatPrice(Number(v.sellingPrice), v.unit)}</span>
+              </p>
+            )}
           </div>
-          {v.imageUrl && (
-            <div className="text-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={v.imageUrl} alt="" className="w-32 h-32 object-contain mx-auto rounded-lg" />
-              <button type="button" onClick={() => set("imageUrl", "")} className="text-red-500 text-xs mt-1">إزالة الصورة</button>
+          <label className="block">
+            <span className="block text-sm text-gray-600 dark:text-gray-300 mb-1">ملاحظات (اختياري): تظهر للزبائن في المعرض</span>
+            <textarea
+              value={v.notes}
+              onChange={(e) => set("notes", e.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder="مثلاً: متوفر بالجملة، أو الخامة قطن 100%"
+              className={`${inputCls} resize-y`}
+            />
+            <span className="block text-[11px] text-gray-400 mt-1 text-left" dir="ltr">{v.notes.length}/500</span>
+          </label>
+          <div>
+            <label className="block text-sm text-gray-600 dark:text-gray-300 mb-2" htmlFor="product-image">
+              صور المنتج ({v.images.length} من {MAX_IMAGES}): يمكنك اختيار أكثر من صورة مرة واحدة
+            </label>
+            <input id="product-image" type="file" accept="image/*" multiple onChange={handleFileUpload} disabled={uploading || v.images.length >= MAX_IMAGES} className={inputCls} />
+            {uploading && <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{uploadProgress || "جاري رفع الصور..."}</p>}
+          </div>
+          {v.images.length > 0 && (
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+              {v.images.map((url, i) => (
+                <div key={url} className={`relative rounded-xl border p-1 ${i === 0 ? "border-[#064a3c] dark:border-[#d9b65d] border-2" : "border-gray-200 dark:border-white/10"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" className="w-full aspect-square object-contain rounded-lg bg-white" />
+                  {i === 0 ? (
+                    <span className="absolute top-1 right-1 bg-[#064a3c] dark:bg-[#d9b65d] text-white dark:text-[#0a1411] text-[10px] px-1.5 py-0.5 rounded-full">الرئيسية</span>
+                  ) : null}
+                  <div className="flex justify-between items-center mt-1 text-[11px]">
+                    {i === 0 ? <span /> : (
+                      <button type="button" onClick={() => makeMain(i)} className="text-[#064a3c] dark:text-[#d9b65d]">اجعلها الرئيسية</button>
+                    )}
+                    <button type="button" onClick={() => removeImage(i)} className="text-red-500">حذف</button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
           {error && <p className="text-red-600 text-sm text-center" role="alert">{error}</p>}

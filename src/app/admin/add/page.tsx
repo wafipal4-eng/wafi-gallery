@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { supabase, isMissingV7Columns, V7_SQL_HINT } from "@/lib/supabase";
 import { refreshSite } from "@/lib/utils";
 import { useAdmin } from "@/lib/useAdmin";
 import ProductForm, { emptyProduct, ProductPayload } from "@/components/ProductForm";
@@ -13,7 +13,7 @@ export default function AddProduct() {
 
   async function save(payload: ProductPayload) {
     const { error } = await supabase.from("products").insert({ ...payload, is_active: true });
-    if (error) return "خطأ: " + error.message;
+    if (error) return isMissingV7Columns(error) ? V7_SQL_HINT : "خطأ: " + error.message;
     await refreshSite();
     router.push("/admin");
     return null;

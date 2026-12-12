@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PublicProduct as Product } from "@/lib/types";
+import { PublicProduct as Product, productImages, formatPrice } from "@/lib/types";
 import { normalizeArabic, num, thumbUrl } from "@/lib/utils";
 import { fetchPublicProducts } from "@/lib/products";
 import Lightbox from "@/components/Lightbox";
@@ -19,7 +19,7 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
   const [loading, setLoading] = useState(initialError);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const sentinel = useRef<HTMLDivElement>(null);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
   const [stars, setStars] = useState<{id: number; x: number; y: number; delay: number}[]>([]);
   const [search, setSearch] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -52,7 +52,7 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
   }
 
   const q = normalizeArabic(search);
-  const filtered = products.filter(p => !q || normalizeArabic(p.name).includes(q) || normalizeArabic(p.color).includes(q));
+  const filtered = products.filter(p => !q || normalizeArabic(p.name).includes(q) || normalizeArabic(p.color).includes(q) || normalizeArabic(p.notes).includes(q));
   const shown = filtered.slice(0, visible);
   const hasMore = filtered.length > visible;
 
@@ -134,16 +134,17 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
             {shown.map((product, i) => {
               const soldOut = num(product.quantity) <= 0;
+              const imgs = productImages(product);
               return (
               <div key={product.id} className="bg-[#f5f0e8] dark:bg-[#14261f] rounded-2xl sm:rounded-3xl dark:ring-1 dark:ring-[#d9b65d]/15 shadow-md dark:shadow-black/40 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300 animate-fade-in" style={{ animationDelay: `${(i % PAGE_SIZE < 12 ? i % PAGE_SIZE : 12) * 0.04}s` }}>
                 <div
-                  className={`relative h-36 sm:h-44 md:h-52 bg-white dark:bg-[#11201b] ${product.image_url ? "cursor-pointer" : ""}`}
-                  onClick={() => product.image_url && setLightbox(product.image_url)}
+                  className={`relative h-36 sm:h-44 md:h-52 bg-white dark:bg-[#11201b] ${imgs.length ? "cursor-pointer" : ""}`}
+                  onClick={() => imgs.length && setLightbox({ images: imgs, index: 0 })}
                 >
                   {/* صورة مصغّرة خفيفة؛ الصورة الكاملة تُفتح فقط عند الضغط */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={thumbUrl(product.image_url) || "/logo.svg"}
+                    src={thumbUrl(imgs[0]) || "/logo.svg"}
                     alt={product.name}
                     loading={i < 8 ? "eager" : "lazy"}
                     fetchPriority={i < 4 ? "high" : "auto"}
@@ -151,11 +152,17 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
                     onError={(e) => {
                       // إن لم تكن للصورة نسخة مصغّرة بعد نعرض الأصلية
                       const img = e.currentTarget;
-                      const full = product.image_url || "/logo.svg";
+                      const full = imgs[0] || "/logo.svg";
                       if (!img.dataset.fallback) { img.dataset.fallback = "1"; img.src = full; }
                     }}
                     className={`absolute inset-0 w-full h-full object-contain p-3 sm:p-4 ${soldOut ? "opacity-50" : ""}`}
                   />
+                  {imgs.length > 1 && (
+                    <span className="absolute bottom-2 left-2 bg-black/55 text-white text-[10px] sm:text-xs px-2 py-0.5 rounded-full flex items-center gap-1" aria-label={`${imgs.length} صور`}>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current"><path d="M4 5h3l2-2h6l2 2h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm8 3.5A4.5 4.5 0 1 0 12 17.5 4.5 4.5 0 0 0 12 8.5Zm0 2A2.5 2.5 0 1 1 12 15.5 2.5 2.5 0 0 1 12 10.5Z"/></svg>
+                      <span dir="ltr">{imgs.length}</span>
+                    </span>
+                  )}
                   {soldOut && <span className="absolute top-2 right-2 bg-red-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 rounded-full">نفدت الكمية</span>}
                 </div>
                 <div className="p-3 sm:p-4 text-center">
@@ -171,8 +178,30 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
                       <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">اللون:</span><span className="font-medium inline-flex items-center gap-1.5"><ColorDot color={product.color} className="w-3 h-3" />{product.color || "بلا"}</span></div>
                       {product.size && <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">الحجم:</span><span className="font-medium">{product.size}</span></div>}
                       {product.number && <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">النمرة:</span><span className="font-medium">{product.number}</span></div>}
-                      <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">الكمية:</span><span className="font-medium">{soldOut ? "نفدت" : num(product.quantity)}</span></div>
-                      <div className="flex justify-between font-bold text-[#064a3c] dark:text-[#d9b65d]"><span>السعر:</span><span>{num(product.selling_price)} ₪</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">الكمية:</span><span className="font-medium">{soldOut ? "نفدت" : `${num(product.quantity)}${product.unit ? ` ${product.unit}` : ""}`}</span></div>
+                      <div className="flex justify-between items-baseline font-bold text-[#064a3c] dark:text-[#d9b65d]">
+                        <span>السعر:</span>
+                        <span>
+                          {num(product.selling_price)} ₪
+                          {product.unit && <span className="font-medium text-[11px] sm:text-xs text-gray-500 dark:text-gray-400"> / {product.unit}</span>}
+                        </span>
+                      </div>
+                      {product.notes && (
+                        <div className="pt-2 mt-1 border-t border-dashed border-gray-200 dark:border-white/10 text-right">
+                          <span className="block text-gray-500 dark:text-gray-400 mb-0.5">ملاحظات:</span>
+                          <p className="text-gray-700 dark:text-gray-200 whitespace-pre-line leading-relaxed break-words">{product.notes}</p>
+                        </div>
+                      )}
+                      {imgs.length > 1 && (
+                        <div className="flex gap-1.5 pt-2 overflow-x-auto">
+                          {imgs.map((u, k) => (
+                            <button key={u} type="button" onClick={() => setLightbox({ images: imgs, index: k })} aria-label={`عرض الصورة ${k + 1}`} className="shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden bg-[#faf8f5] dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={thumbUrl(u) || u} alt="" loading="lazy" className="w-full h-full object-contain" onError={(e) => { const im = e.currentTarget; if (!im.dataset.fallback) { im.dataset.fallback = "1"; im.src = u; } }} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -200,7 +229,7 @@ export default function Gallery({ initialProducts, initialError }: { initialProd
         <p className="text-[10px] sm:text-xs opacity-60 tracking-wider">جميع الحقوق محفوظة © {new Date().getFullYear()} وافي</p>
       </footer>
 
-      {lightbox && <Lightbox src={lightbox} onClose={closeLightbox} />}
+      {lightbox && <Lightbox images={lightbox.images} startIndex={lightbox.index} onClose={closeLightbox} />}
     </div>
   );
 }

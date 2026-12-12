@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAdmin, markLoggingOut } from "@/lib/useAdmin";
-import { Product } from "@/lib/types";
+import { Product, productImages, formatPrice } from "@/lib/types";
 import { normalizeArabic, num, deleteStorageImage, refreshSite, thumbUrl } from "@/lib/utils";
 import { useImageUpgrade } from "@/lib/useImageUpgrade";
 import Lightbox from "@/components/Lightbox";
@@ -25,7 +25,7 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [showInventory, setShowInventory] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<string[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const closeLightbox = useCallback(() => setLightbox(null), []);
@@ -67,7 +67,7 @@ export default function Admin() {
       alert("تعذر حذف المنتج" + (error ? ": " + error.message : ""));
       return;
     }
-    await deleteStorageImage(p.image_url);
+    for (const url of productImages(p)) await deleteStorageImage(url);
     setProducts((prev) => prev.filter((x) => x.id !== p.id));
     refreshSite();
   }
@@ -189,13 +189,14 @@ export default function Admin() {
           ) : (
             <div className="divide-y dark:divide-white/10">
               {filtered.map((p) => {
-                const details = `${p.color || ""}${p.size ? ` • ${p.size}` : ""}${p.number ? ` • ${p.number}` : ""}`;
+                const imgCount = productImages(p).length;
+                const details = `${p.color || ""}${p.size ? ` • ${p.size}` : ""}${p.number ? ` • ${p.number}` : ""}${imgCount > 1 ? ` • ${imgCount} صور` : ""}`;
                 return (
                   <div key={p.id} className={`p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${busyId === p.id ? "opacity-50 pointer-events-none" : ""}`}>
                     <div className="flex items-center gap-3 w-full sm:w-auto">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={thumbUrl(p.image_url) || "/logo.svg"}
+                        src={thumbUrl(productImages(p)[0]) || "/logo.svg"}
                         alt={p.name}
                         loading="lazy"
                         decoding="async"
@@ -204,7 +205,7 @@ export default function Admin() {
                           if (!img.dataset.fallback) { img.dataset.fallback = "1"; img.src = p.image_url || "/logo.svg"; }
                         }}
                         className="w-12 h-12 sm:w-16 sm:h-16 object-contain rounded-lg bg-gray-50 dark:bg-white/5 cursor-pointer hover:opacity-80 transition-opacity"
-                        onClick={() => p.image_url && setLightbox(p.image_url)}
+                        onClick={() => imgCount > 0 && setLightbox(productImages(p))}
                       />
                       <div className="flex-1 sm:hidden">
                         <p className="font-semibold text-sm">{p.name}</p>
@@ -222,11 +223,11 @@ export default function Admin() {
                       </div>
                       <div className="text-center">
                         <p className="text-gray-500 dark:text-gray-400">البيع</p>
-                        <p className="font-medium text-[#064a3c] dark:text-[#d9b65d]">{num(p.selling_price)} ₪</p>
+                        <p className="font-medium text-[#064a3c] dark:text-[#d9b65d]">{formatPrice(num(p.selling_price), p.unit)}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-gray-500 dark:text-gray-400">الكمية</p>
-                        <p className={`font-medium ${num(p.quantity) === 0 ? "text-red-600" : ""}`}>{num(p.quantity)}</p>
+                        <p className={`font-medium ${num(p.quantity) === 0 ? "text-red-600" : ""}`}>{num(p.quantity)}{p.unit ? ` ${p.unit}` : ""}</p>
                       </div>
                     </div>
                     <div className="flex gap-2 sm:gap-3 items-center w-full sm:w-auto justify-end">
@@ -244,7 +245,7 @@ export default function Admin() {
         </div>
       </div>
 
-      {lightbox && <Lightbox src={lightbox} onClose={closeLightbox} />}
+      {lightbox && <Lightbox images={lightbox} onClose={closeLightbox} />}
     </div>
   );
 }

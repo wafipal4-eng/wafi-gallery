@@ -7,6 +7,12 @@ export interface PublicProduct {
   selling_price: number | null;
   quantity: number | null;
   image_url: string | null;
+  /** كل صور المنتج بالترتيب (الأولى هي الرئيسية). المنتجات القديمة قد لا تملك هذا الحقل */
+  images?: string[] | null;
+  /** وحدة البيع: قطعة، حبة، كيلو... (اختيارية) */
+  unit?: string | null;
+  /** ملاحظات تظهر للزوار في المعرض (اختيارية) */
+  notes?: string | null;
   is_active: boolean;
   created_at?: string;
 }
@@ -47,3 +53,21 @@ export function colorHex(name?: string | null): string {
 }
 export const DEFAULT_COLOR = "بلا";
 export const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+
+// وحدات البيع المقترحة (يمكن أيضاً كتابة وحدة أخرى يدوياً)
+export const UNITS = ["قطعة", "حبة", "كيلو", "غرام", "لتر", "متر", "علبة", "كرتونة", "دزينة", "طقم", "زوج"];
+
+/** أقصى عدد صور للمنتج الواحد */
+export const MAX_IMAGES = 8;
+
+/** كل صور المنتج: من حقل images إن وُجد، وإلا الصورة الوحيدة القديمة image_url */
+export function productImages(p: { images?: string[] | null; image_url?: string | null }): string[] {
+  const list = p.images && p.images.length ? p.images : p.image_url ? [p.image_url] : [];
+  return list.filter((u) => typeof u === "string" && u.length > 0);
+}
+
+/** تنسيق السعر مع الوحدة: "10 ₪ / كيلو" أو "10 ₪" إن لم تُحدد وحدة */
+export function formatPrice(price: number, unit?: string | null): string {
+  const u = (unit || "").trim();
+  return u ? `${price} ₪ / ${u}` : `${price} ₪`;
+}

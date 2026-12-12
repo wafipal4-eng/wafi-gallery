@@ -22,6 +22,11 @@ create table if not exists public.products (
 -- اللون الافتراضي "بلا" بدل "أسود"
 alter table public.products alter column color set default 'بلا';
 
+-- أعمدة v7: الوحدة، الملاحظات، الصور المتعددة
+alter table public.products add column if not exists unit text;
+alter table public.products add column if not exists notes text;
+alter table public.products add column if not exists images text[];
+
 -- 2) جدول المسؤولين: فقط من يُضاف هنا يستطيع التعديل
 create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -66,7 +71,7 @@ create policy "products admin delete" on public.products
 
 -- 4) إخفاء سعر التكلفة عن الزوار (صلاحيات على مستوى العمود)
 revoke all on public.products from anon;
-grant select (id, name, color, size, number, selling_price, quantity, image_url, is_active, created_at)
+grant select (id, name, color, size, number, selling_price, quantity, image_url, is_active, created_at, unit, notes, images)
   on public.products to anon;
 grant select, insert, update, delete on public.products to authenticated;
 
